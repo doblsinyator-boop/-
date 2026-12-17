@@ -5,7 +5,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -o engine-kit.zip
+      - run: unzip -o       - run: unzip -o engine-kit*.zip
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - name: Build classes.dex
