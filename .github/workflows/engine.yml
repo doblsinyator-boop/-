@@ -1,4 +1,4 @@
-herename: build-engine
+name: build-engine
 on: [workflow_dispatch, push]
 jobs:
   dex:
