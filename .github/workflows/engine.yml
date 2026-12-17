@@ -1,0 +1,30 @@
+name: build-engine
+on: [workflow_dispatch, push]
+jobs:
+  dex:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -o engine-kit.zip
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - name: Build classes.dex
+        run: |
+          set -eo pipefail
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          JAR=$(ls -d "$SDK"/platforms/android-[0-9]* | sort -V | tail -1)/android.jar
+          D8=$(ls "$SDK"/build-tools/*/d8 | sort -V | tail -1)
+          mkdir -p classes out
+          javac -encoding UTF-8 --release 8 -cp "$JAR" -d classes src/com/apkstudio/shell/*.java 2>&1 | tee build.log
+          jar cf modules.jar -C classes .
+          "$D8" --release --min-api 24 --lib "$JAR" --output out base.dex modules.jar 2>&1 | tee -a build.log
+          test "$(ls out/*.dex | wc -l)" = 1
+          for c in Main Plus KeepAlive AutoClean Events ScreenControl NotifyListener ScreenRecord Background BleGatt Keyboard; do
+            grep -a -q "Lcom/apkstudio/shell/$c;" out/classes.dex || { echo "missing $c" | tee -a build.log; exit 1; }
+          done
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with: { name: engine, path: out/classes.dex }
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: build-log, path: build.log }
